@@ -1,0 +1,12 @@
+{
+  "$comment": "Managed automatically when syncing with upstream. Do not edit by hand.",
+  "schema_version": 1,
+  "onboarding_type": "copied",
+  "action_type": "composite",
+  "upstream": {
+    "repository": "reviewdog/action-tflint",
+    "synced_tag": "v1.28.0",
+    "synced_commit": "c332ae72f14fd853c08323a60383b396cc34715a",
+    "archived": false
+  }
+}
