@@ -18,7 +18,7 @@ extract_zip() {
   fi
 }
 
-cd"${GITHUB_WORKSPACE}/${INPUT_WORKING_DIRECTORY}" || exit
+cd "${GITHUB_WORKSPACE}/${INPUT_WORKING_DIRECTORY}" || exit
 
 echo '::group::Preparing'
   unameOS="$(uname -s)"
