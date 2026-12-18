@@ -2,6 +2,22 @@
 # Fail fast on errors, unset variables, and failures in piped commands
 set -Eeuo pipefail
 
+# Extract a zip archive, falling back to 7z or PowerShell where unzip is unavailable (e.g. Windows runners)
+extract_zip() {
+  local zip="$1" dest="$2"
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -o "${zip}" -d "${dest}"
+  elif command -v 7z >/dev/null 2>&1; then
+    7z x -y "${zip}" -o"${dest}" >/dev/null
+  elif command -v powershell >/dev/null 2>&1; then
+    mkdir -p "${dest}"
+    powershell -NoProfile -Command "Expand-Archive -Force -Path '$(cygpath -w "${zip}")' -DestinationPath '$(cygpath -w "${dest}")'"
+  else
+    echo "::error::No zip extraction tool found (tried unzip, 7z, powershell)"
+    return 1
+  fi
+}
+
 cd "${GITHUB_WORKSPACE}/${INPUT_WORKING_DIRECTORY}" || exit
 
 echo '::group::Preparing'
@@ -52,7 +68,7 @@ echo "::group:: Installing tflint (${tflint_version}) ... https://github.com/ter
     --location "https://github.com/terraform-linters/tflint/releases/download/${tflint_version}/tflint_${os}_${arch}.zip" \
     --output "${TEMP_PATH}/tflint.zip"
 
-  unzip -u "${TEMP_PATH}/tflint.zip" -d "${TEMP_PATH}/temp-tflint"
+  extract_zip "${TEMP_PATH}/tflint.zip" "${TEMP_PATH}/temp-tflint"
   test ! -d "${TFLINT_PATH}" && install -d "${TFLINT_PATH}"
   install "${TEMP_PATH}/temp-tflint/tflint" "${TFLINT_PATH}"
   rm -rf "${TEMP_PATH}/tflint.zip" "${TEMP_PATH}/temp-tflint"
@@ -66,7 +82,7 @@ for RULESET in ${INPUT_TFLINT_RULESETS}; do
     curl --silent --show-error --fail \
       --location "${REPOSITORY}"/releases/latest/download/"${PLUGIN}"_"${os}"_"${arch}".zip \
       --output "${PLUGIN}".zip \
-    && unzip "${PLUGIN}".zip -d "${TFLINT_PLUGIN_DIR}" && rm "${PLUGIN}".zip
+    && extract_zip "${PLUGIN}".zip "${TFLINT_PLUGIN_DIR}" && rm "${PLUGIN}".zip
   echo '::endgroup::'
 done
 
